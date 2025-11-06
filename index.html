@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Colorful Marketplace — Frontend Demo</title>
+  <style>
+    :root{
+      --bg: #f7f8fc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #6b7280;
+      --accent-1: #7c3aed; /* purple */
+      --accent-2: #06b6d4; /* teal */
+      --accent-3: #f97316; /* orange */
+      --glass: rgba(255,255,255,0.6);
+    }
+    [data-theme='dark']{
+      --bg: #0b1220;
+      --card: #0f1724;
+      --text: #e6eef8;
+      --muted: #9aa6bb;
+      --glass: rgba(255,255,255,0.04);
+    }
+
+    *{box-sizing:border-box}
+    body{font-family:Inter,ui-sans-serif,system-ui,Helvetica,Arial;color:var(--text);margin:0;background:linear-gradient(135deg,var(--accent-1),var(--accent-2));}
+    .app{max-width:1200px;margin:28px auto;padding:20px;background:var(--bg);border-radius:16px;box-shadow:0 8px 30px rgba(2,6,23,0.15)}
+
+    header{display:flex;gap:12px;align-items:center;justify-content:space-between}
+    .brand{display:flex;gap:12px;align-items:center}
+    .logo{width:52px;height:52px;border-radius:10px;background:linear-gradient(135deg,var(--accent-2),var(--accent-3));display:flex;align-items:center;justify-content:center;color:white;font-weight:700}
+    h1{margin:0;font-size:1.2rem}
+    .controls{display:flex;gap:8px;align-items:center}
+    .search{display:flex;align-items:center;gap:8px;background:var(--card);padding:8px;border-radius:10px;width:420px}
+    .search input{border:0;outline:0;background:transparent;width:100%}
+    button{background:var(--accent-1);color:white;border:0;padding:8px 12px;border-radius:10px;cursor:pointer}
+    .ghost{background:transparent;border:1px solid rgba(0,0,0,0.06);color:var(--text)}
+
+    main{display:grid;grid-template-columns:300px 1fr;gap:20px;margin-top:18px}
+    .sidebar{background:var(--card);padding:14px;border-radius:12px}
+    .filters label{display:block;margin-bottom:6px;color:var(--muted);font-size:0.9rem}
+    .product-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
+    .card{background:var(--card);padding:12px;border-radius:12px;box-shadow:0 6px 18px rgba(2,6,23,0.06)}
+    .product-img{height:140px;border-radius:8px;background:linear-gradient(135deg,var(--accent-1),var(--accent-3));display:flex;align-items:center;justify-content:center;color:white;font-weight:700}
+    .price{font-weight:700;margin-top:8px}
+    .muted{color:var(--muted);font-size:0.9rem}
+
+    .cart{position:fixed;right:20px;top:20px;width:320px;max-height:70vh;overflow:auto;padding:12px;border-radius:12px;background:var(--card);box-shadow:0 8px 30px rgba(2,6,23,0.12)}
+    .minicart-head{display:flex;justify-content:space-between;align-items:center}
+    .cart-item{display:flex;gap:10px;align-items:center;padding:8px;border-radius:8px}
+    .badge{background:var(--accent-2);color:white;padding:4px 8px;border-radius:999px}
+
+    /* seller/admin modals */
+    .modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(2,6,23,0.45)}
+    .modal.open{display:flex}
+    .modal .box{width:900px;max-width:95%;background:var(--card);padding:18px;border-radius:12px}
+
+    /* chatbot */
+    .chatbot{position:fixed;right:18px;bottom:18px;width:320px;border-radius:12px;overflow:hidden;box-shadow:0 16px 40px rgba(2,6,23,0.25)}
+    .chatbot .head{background:linear-gradient(90deg,var(--accent-1),var(--accent-2));color:white;padding:8px 12px;display:flex;justify-content:space-between;align-items:center}
+    .chatbot .body{background:var(--card);height:320px;display:flex;flex-direction:column}
+    .chat-body{flex:1;padding:12px;overflow:auto}
+    .chat-controls{display:flex;gap:8px;padding:12px}
+    .minimized{width:64px;height:64px;border-radius:999px;position:fixed;right:18px;bottom:18px;display:flex;align-items:center;justify-content:center;background:linear-gradient(90deg,var(--accent-3),var(--accent-2));color:white;box-shadow:0 12px 30px rgba(2,6,23,0.18);cursor:pointer}
+
+    /* small responsive */
+    @media (max-width:900px){main{grid-template-columns:1fr} .search{width:100%}}
+
+    /* simple toast */
+    .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;background:#111;color:white;padding:10px 16px;border-radius:10px;display:none}
+    .toast.show{display:block}
+
+    footer{margin-top:18px;text-align:center;color:var(--muted)}
+
+    /* colorful ribbons */
+    .ribbons{height:6px;border-radius:6px;background:linear-gradient(90deg,var(--accent-1),var(--accent-2),var(--accent-3));margin-bottom:12px}
+
+    /* small table */
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:8px;text-align:left;border-bottom:1px solid rgba(0,0,0,0.05)}
+  </style>
+</head>
+<body data-theme="light">
+  <div class="app">
+    <div class="ribbons"></div>
+    <header>
+      <div class="brand">
+        <div class="logo">Mkt</div>
+        <div>
+          <h1>Colorful Marketplace</h1>
+          <div class="muted">Buy & sell anything — demo frontend</div>
+        </div>
+      </div>
+      <div class="controls">
+        <div class="search card">
+          <svg width="18" viewBox="0 0 24 24"><path fill="currentColor" d="M9.5 3A6.5 6.5 0 1 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0-2A8.5 8.5 0 1 0 18 9.5 8.5 8.5 0 0 0 9.5 1z"/></svg>
+          <input id="searchInput" placeholder="Search products, categories, sellers..." />
+          <button id="searchBtn" class="ghost">Search</button>
+        </div>
+        <label style="display:flex;align-items:center;gap:8px">
+          <input id="themeToggle" type="checkbox"/> Dark
+        </label>
+        <button id="sellerBtn">Seller</button>
+        <button id="adminBtn" class="ghost">Admin</button>
+      </div>
+    </header>
+
+    <main>
+      <aside class="sidebar card">
+        <h3>Filters</h3>
+        <div class="filters">
+          <label>Category
+            <select id="catFilter"><option value="">All</option></select>
+          </label>
+          <label>Min Price <input id="minPrice" type="number" placeholder="0"/></label>
+          <label>Max Price <input id="maxPrice" type="number" placeholder="1000"/></label>
+          <button id="applyFilter" style="margin-top:8px">Apply</button>
+        </div>
+
+        <hr style="margin:12px 0" />
+        <h3>Your Account</h3>
+        <div id="accountArea">
+          <button id="signupBuyer">Sign up (Buyer)</button>
+          <button id="loginBuyer" class="ghost">Login</button>
+        </div>
+
+        <hr style="margin:12px 0" />
+        <h3>Quick actions</h3>
+        <button id="viewOrders" class="ghost">My Orders</button>
+        <button id="viewAnalytics" class="ghost">Seller Analytics (demo)</button>
+      </aside>
+
+      <section>
+        <div style="display:flex;justify-content:space-between;align-items:end">
+          <div>
+            <h2>Products</h2>
+            <div class="muted">Browse listings — add to cart and checkout</div>
+          </div>
+          <div style="display:flex;gap:8px">
+            <div class="muted">Cart: <span id="cartCount">0</span></div>
+            <div class="muted">Orders: <span id="orderCount">0</span></div>
+          </div>
+        </div>
+
+        <div id="productGrid" class="product-grid" style="margin-top:12px"></div>
+
+        <hr style="margin:18px 0" />
+
+        <h3>Payments (Stripe & Paystack demo)</h3>
+        <div style="display:flex;gap:12px;flex-wrap:wrap">
+          <div class="card" style="flex:1;min-width:260px">
+            <h4>Stripe Checkout (frontend demo)</h4>
+            <p class="muted">This demo button simulates redirect to Stripe Checkout. Replace with your server-backed Stripe Checkout session creation. See comments inside script.</p>
+            <button id="stripePay">Pay with Stripe</button>
+          </div>
+
+          <div class="card" style="flex:1;min-width:260px">
+            <h4>Paystack Inline (frontend demo)</h4>
+            <p class="muted">This demo shows how to call Paystack inline. For real payments, include your public key and server verification.</p>
+            <button id="paystackPay">Pay with Paystack</button>
+          </div>
+        </div>
+
+        <hr style="margin:18px 0" />
+
+        <h3>Sample Reviews</h3>
+        <div id="reviewsArea"></div>
+
+      </section>
+    </main>
+
+    <footer>
+      Demo marketplace frontend • Built with HTML/CSS/JS • No backend (uses localStorage for demo data)
+    </footer>
+  </div>
+
+  <!-- Mini cart -->
+  <div class="cart card" id="miniCart">
+    <div class="minicart-head">
+      <strong>Shopping Cart</strong>
+      <div style="display:flex;gap:8px;align-items:center">
+        <span class="badge" id="miniCartCount">0</span>
+        <button id="checkoutBtn" class="ghost">Checkout</button>
+      </div>
+    </div>
+    <div id="cartItems"></div>
+  </div>
+
+  <!-- Seller modal -->
+  <div class="modal" id="sellerModal">
+    <div class="box">
+      <h2>Seller Dashboard</h2>
+      <div style="display:flex;gap:16px">
+        <div style="flex:1">
+          <h4>Create / Edit Product</h4>
+          <form id="productForm">
+            <label>Title<input id="pTitle" required/></label>
+            <label>Price<input id="pPrice" type="number" required/></label>
+            <label>Stock<input id="pStock" type="number" required/></label>
+            <label>Category<input id="pCat"/></label>
+            <label>Image URL<input id="pImage" placeholder="(optional)"/></label>
+            <textarea id="pDesc" placeholder="Product description" style="width:100%;height:80px;margin-top:8px"></textarea>
+            <div style="display:flex;gap:8px;margin-top:8px">
+              <button type="submit">Save</button>
+              <button type="button" id="closeSeller" class="ghost">Close</button>
+            </div>
+          </form>
+        </div>
+        <div style="flex:1">
+          <h4>Your Listings</h4>
+          <div id="sellerListings"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin modal -->
+  <div class="modal" id="adminModal">
+    <div class="box">
+      <h2>Admin Panel</h2>
+      <p class="muted">Approve/ban sellers, manage users and products (demo).</p>
+      <div style="display:flex;gap:12px">
+        <div style="flex:1">
+          <h4>Sellers</h4>
+          <div id="adminSellers"></div>
+        </div>
+        <div style="flex:1">
+          <h4>Products</h4>
+          <div id="adminProducts"></div>
+        </div>
+      </div>
+      <div style="text-align:right;margin-top:12px"><button id="closeAdmin" class="ghost">Close</button></div>
+    </div>
+  </div>
+
+  <!-- Chatbot (minimizable) -->
+  <div class="chatbot" id="chatbot" role="dialog" aria-label="Support Chat">
+    <div class="head">
+      <div style="display:flex;gap:8px;align-items:center"><strong>Support Bot</strong><small class="muted">Online</small></div>
+      <div style="display:flex;gap:8px">
+        <button id="minimizeChat" class="ghost">_</button>
+        <button id="closeChat" class="ghost">X</button>
+      </div>
+    </div>
+    <div class="body">
+      <div class="chat-body" id="chatBody">
+        <div class="muted">Hi! I can help with browsing, payments, or seller setup. Try typing "how to sell"</div>
+      </div>
+      <div class="chat-controls">
+        <input id="chatInput" placeholder="Type a message..." style="flex:1;padding:8px;border-radius:8px;border:1px solid rgba(0,0,0,0.06)" />
+        <button id="sendChat">Send</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="minimized" id="chatMin" style="display:none">💬</div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // ========== Demo data store (localStorage-backed) ==========
+    const DB = {
+      products: JSON.parse(localStorage.getItem('demo_products') || 'null') || [
+        {id:1,title:'Wireless Headphones',price:75,stock:12,cat:'Electronics',img:'',desc:'Comfortable noise-cancelling headphones',seller:'AudioHub',rating:4.5,reviews:3},
+        {id:2,title:'Vintage Jacket',price:60,stock:5,cat:'Fashion',img:'',desc:'Retro style jacket - medium',seller:'RetroWear',rating:4.7,reviews:8},
+        {id:3,title:'Ceramic Mug (Set of 2)',price:18,stock:20,cat:'Home',img:'',desc:'Cute mugs for your coffee',seller:'HomeStuff',rating:4.2,reviews:12},
+      ],
+      sellers: JSON.parse(localStorage.getItem('demo_sellers') || 'null') || [
+        {id: 's1',name:'AudioHub',approved:true, banned:false},
+        {id: 's2',name:'RetroWear',approved:true, banned:false},
+        {id: 's3',name:'HomeStuff',approved:true, banned:false}
+      ],
+      orders: JSON.parse(localStorage.getItem('demo_orders') || 'null') || []
+    }
+
+    function saveDB(){
+      localStorage.setItem('demo_products',JSON.stringify(DB.products));
+      localStorage.setItem('demo_sellers',JSON.stringify(DB.sellers));
+      localStorage.setItem('demo_orders',JSON.stringify(DB.orders));
+    }
+
+    // ========== Utils ==========
+    const qs = s=>document.querySelector(s);
+    const qsa = s=>Array.from(document.querySelectorAll(s));
+
+    function showToast(msg){const t=qs('#toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200)}
+
+    // ========== Product rendering, search, filters ==========
+    function renderProducts(list=DB.products){
+      const grid=qs('#productGrid');grid.innerHTML='';
+      list.forEach(p=>{
+        const el=document.createElement('div');el.className='card';
+        el.innerHTML=`
+          <div class="product-img">${p.img?'<img src="'+p.img+'" style="width:100%;height:100%;object-fit:cover;border-radius:8px"/>':p.title.split(' ').slice(0,2).map(w=>w[0]).join('')}</div>
+          <h4>${p.title}</h4>
+          <div class="muted">by ${p.seller} • <span class="muted">${p.cat}</span></div>
+          <div class="price">$${p.price.toFixed(2)}</div>
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <button onclick="addToCart(${p.id})">Add to cart</button>
+            <button class="ghost" onclick="openProduct(${p.id})">View</button>
+          </div>
+        `;
+        grid.appendChild(el);
+      })
+    }
+
+    function openProduct(id){
+      const p=DB.products.find(x=>x.id===id);
+      if(!p) return;
+      alert(p.title + "\n\n" + p.desc + "\n\nPrice: $"+p.price);
+    }
+
+    // search
+    qs('#searchBtn').addEventListener('click',()=>{
+      const q=qs('#searchInput').value.toLowerCase();
+      const res=DB.products.filter(p=>p.title.toLowerCase().includes(q) || p.cat.toLowerCase().includes(q) || p.seller.toLowerCase().includes(q));
+      renderProducts(res);
+    });
+    qs('#searchInput').addEventListener('keypress',e=>{if(e.key==='Enter')qs('#searchBtn').click()});
+
+    // filters
+    function populateCategories(){
+      const set=new Set(DB.products.map(p=>p.cat));
+      const sel=qs('#catFilter');set.forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=c;sel.appendChild(o)})
+    }
+    qs('#applyFilter').addEventListener('click',()=>{
+      let list=DB.products.slice();
+      const cat=qs('#catFilter').value; if(cat) list=list.filter(x=>x.cat===cat);
+      const min=Number(qs('#minPrice').value||0);const max=Number(qs('#maxPrice').value||Infinity);
+      list=list.filter(x=>x.price>=min && x.price<=max);
+      renderProducts(list);
+    })
+
+    // ========== Cart & Checkout (demo) ==========
+    let CART = JSON.parse(localStorage.getItem('demo_cart')||'{}');
+    function updateCartUI(){
+      const items=qs('#cartItems');items.innerHTML='';
+      const ids=Object.keys(CART);let count=0;let total=0;
+      ids.forEach(id=>{const qty=CART[id];const p=DB.products.find(x=>x.id==id);if(!p) return;count+=qty;total+=p.price*qty;const div=document.createElement('div');div.className='cart-item';div.innerHTML=`<div style="flex:1"><strong>${p.title}</strong><div class="muted">$${p.price} x ${qty}</div></div><div><button onclick="changeQty(${p.id},-1)">-</button><button onclick="changeQty(${p.id},1)">+</button></div>`;items.appendChild(div)})
+      qs('#miniCartCount').textContent=count;qs('#cartCount').textContent=count;qs('#cartCount').textContent=count;localStorage.setItem('demo_cart',JSON.stringify(CART));
+    }
+    function addToCart(id){CART[id]=(CART[id]||0)+1;showToast('Added to cart');updateCartUI()}
+    function changeQty(id,delta){if(!CART[id]) return;CART[id]+=delta;if(CART[id]<=0) delete CART[id];updateCartUI()}
+    qs('#checkoutBtn').addEventListener('click',()=>{
+      // create a demo order and simulate tracking & notifications
+      const ids=Object.keys(CART);if(ids.length===0){showToast('Cart is empty');return}
+      const order={id:'ORD'+Date.now(),items:[],status:'Processing',created:new Date().toISOString()};
+      ids.forEach(i=>{const p=DB.products.find(x=>x.id==i);order.items.push({id:p.id,title:p.title,price:p.price,qty:CART[i]});p.stock-=CART[i]});
+      DB.orders.push(order);CART={};saveDB();updateCartUI();updateOrdersUI();showToast('Order placed — '+order.id);
+    })
+
+    function updateOrdersUI(){qs('#orderCount').textContent=DB.orders.length}
+
+    // ========== Payments demo (Stripe / Paystack) ==========
+    qs('#stripePay').addEventListener('click',()=>{
+      // NOTE: Real Stripe Checkout requires creating a session server-side using your SECRET key.
+      // Frontend-only demo: we simulate redirect and show toast.
+      showToast('Redirecting to Stripe Checkout (demo)...');
+      setTimeout(()=>showToast('Payment succeeded (demo). Order updated.'),1200);
+      // If implementing: POST cart to your server -> create Checkout session -> return session.id -> stripe.redirectToCheckout({sessionId})
+    });
+
+    qs('#paystackPay').addEventListener('click',()=>{
+      // NOTE: Real Paystack inline requires loading Paystack script and using your PUBLIC key.
+      // Demo simulation:
+      showToast('Opening Paystack (demo)...');
+      setTimeout(()=>showToast('Paystack payment completed (demo).'),1200);
+    });
+
+    // ========== Seller features (create account, add/edit/delete products) ==========
+    qs('#sellerBtn').addEventListener('click',()=>qs('#sellerModal').classList.add('open'));
+    qs('#closeSeller').addEventListener('click',()=>qs('#sellerModal').classList.remove('open'));
+
+    function renderSellerListings(){
+      const el=qs('#sellerListings');el.innerHTML='';
+      DB.products.forEach(p=>{
+        const row=document.createElement('div');row.style.display='flex';row.style.justifyContent='space-between';row.style.alignItems='center';row.style.padding='8px 4px';
+        row.innerHTML=`<div><strong>${p.title}</strong><div class="muted">$${p.price} • stock ${p.stock}</div></div><div style="display:flex;gap:6px"><button onclick="editProduct(${p.id})">Edit</button><button onclick="deleteProduct(${p.id})" class="ghost">Delete</button></div>`;
+        el.appendChild(row);
+      })
+    }
+
+    qs('#productForm').addEventListener('submit',e=>{
+      e.preventDefault();const id=Date.now();const p={id,idstr:id,title:qs('#pTitle').value,price:Number(qs('#pPrice').value),stock:Number(qs('#pStock').value),cat:qs('#pCat').value||'General',img:qs('#pImage').value||'',desc:qs('#pDesc').value||'',seller:'You',rating:0,reviews:0};
+      DB.products.unshift(p);saveDB();populateCategories();renderProducts();renderSellerListings();qs('#sellerModal').classList.remove('open');showToast('Product saved')
+    })
+
+    window.editProduct = function(id){const p=DB.products.find(x=>x.id===id);if(!p) return;qs('#pTitle').value=p.title;qs('#pPrice').value=p.price;qs('#pStock').value=p.stock;qs('#pCat').value=p.cat;qs('#pImage').value=p.img;qs('#pDesc').value=p.desc;qs('#sellerModal').classList.add('open');
+      // For demo this creates a new product on save. Full edit flow would modify existing product by id.
+    }
+    window.deleteProduct = function(id){if(!confirm('Delete product?')) return;DB.products=DB.products.filter(x=>x.id!==id);saveDB();renderProducts();renderSellerListings();showToast('Deleted')}
+
+    // ========== Admin features ==========
+    qs('#adminBtn').addEventListener('click',()=>{qs('#adminModal').classList.add('open');renderAdmin()});
+    qs('#closeAdmin').addEventListener('click',()=>qs('#adminModal').classList.remove('open'));
+
+    function renderAdmin(){
+      const sEl=qs('#adminSellers');sEl.innerHTML='';DB.sellers.forEach(s=>{const row=document.createElement('div');row.style.display='flex';row.style.justifyContent='space-between';row.style.padding='8px';row.innerHTML=`<div><strong>${s.name}</strong><div class='muted'>${s.approved? 'Approved':'Pending'} ${s.banned? '• BANNED':''}</div></div><div style="display:flex;gap:6px"><button onclick="toggleApprove('${s.id}')">${s.approved?'Ban':'Approve'}</button></div>`;sEl.appendChild(row)})
+      const pEl=qs('#adminProducts');pEl.innerHTML='';DB.products.forEach(p=>{const r=document.createElement('div');r.style.display='flex';r.style.justifyContent='space-between';r.style.padding='8px';r.innerHTML=`<div><strong>${p.title}</strong><div class='muted'>${p.seller} • $${p.price}</div></div><div><button onclick="adminDel(${p.id})" class='ghost'>Remove</button></div>`;pEl.appendChild(r)})
+    }
+    window.toggleApprove = function(id){const s=DB.sellers.find(x=>x.id===id);if(!s) return;s.approved=!s.approved; if(!s.approved) s.banned=true; saveDB();renderAdmin();showToast('Updated seller')}
+    window.adminDel = function(id){DB.products=DB.products.filter(x=>x.id!==id);saveDB();renderAdmin();renderProducts();showToast('Product removed')}
+
+    // ========== Reviews & Ratings ==========
+    function renderReviews(){const el=qs('#reviewsArea');el.innerHTML='';DB.products.slice(0,3).forEach(p=>{const d=document.createElement('div');d.className='card';d.style.marginBottom='8px';d.innerHTML=`<strong>${p.title}</strong><div class='muted'>${p.seller} • ${p.rating} ★ (${p.reviews} reviews)</div><p>${p.desc}</p><div style="display:flex;gap:8px"><button onclick="leaveReview(${p.id})">Leave review</button></div>`;el.appendChild(d)})}
+    window.leaveReview = function(id){const r=prompt('Write a short review (demo):');if(!r) return;const p=DB.products.find(x=>x.id===id);p.reviews=(p.reviews||0)+1;p.rating=Math.min(5,Math.round(((p.rating||0)*(p.reviews-1)+(4))/p.reviews*10)/10);saveDB();renderReviews();showToast('Thanks for your review')}
+
+    // ========== Orders & tracking simulation ==========
+    function updateOrdersList(){const el=qs('#viewOrders');el.addEventListener('click',()=>{
+      let text='Your orders:\n\n';DB.orders.forEach(o=>{text+=o.id+' - '+o.status+' - '+new Date(o.created).toLocaleString()+"\n"});if(DB.orders.length===0) text='No orders yet';alert(text);
+    })
+    }
+
+    // ========== Chatbot behavior ==========
+    qs('#minimizeChat').addEventListener('click',()=>{qs('#chatbot').style.display='none';qs('#chatMin').style.display='flex'});
+    qs('#chatMin').addEventListener('click',()=>{qs('#chatbot').style.display='block';qs('#chatMin').style.display='none'});
+    qs('#closeChat').addEventListener('click',()=>{qs('#chatbot').style.display='none';qs('#chatMin').style.display='flex'});
+    qs('#sendChat').addEventListener('click',()=>{const txt=qs('#chatInput').value.trim();if(!txt) return;const body=qs('#chatBody');const u=document.createElement('div');u.style.margin='8px 0';u.innerHTML=`<div style="text-align:right"><strong>You</strong><div class='muted'>${txt}</div></div>`;body.appendChild(u);qs('#chatInput').value='';setTimeout(()=>{const b=document.createElement('div');b.style.margin='8px 0';b.innerHTML=`<div><strong>Bot</strong><div class='muted'>Thanks — this is a demo bot. Try "track order" or "how to sell"</div></div>`;body.appendChild(b);body.scrollTop=body.scrollHeight},600)})
+
+    // ========== Theme toggle ==========
+    qs('#themeToggle').addEventListener('change',e=>{document.body.setAttribute('data-theme', e.target.checked? 'dark':'light')})
+
+    // ========== Init ==========
+    (function init(){
+      populateCategories();renderProducts();renderSellerListings();renderReviews();updateCartUI();updateOrdersUI();updateOrdersList();
+    })();
+
+    // ========== Helpful notes for real integration (comment only) ==========
+    /*
+      - To integrate Stripe Checkout securely: implement a server endpoint that creates a Checkout Session using your STRIPE_SECRET_KEY and list of line_items, then return the session id to the frontend. On frontend, use Stripe.js to redirect: stripe.redirectToCheckout({ sessionId })
+      - For Stripe Elements payments client-side, use Payment Intents created server-side for secure handling and webhooks.
+      - To integrate Paystack: include Paystack inline script (https://js.paystack.co/v1/inline.js) and call PaystackPop.setup({ key: 'YOUR_PUBLIC_KEY', email, amount, callback: function(response){ verify on server }})
+      - This demo stores everything in localStorage. For production, use proper backend (Node/PHP/Python etc.), database, authentication, and HTTPS.
+      - Admin actions (approve/ban, remove products) must be protected behind server-side auth and role checks.
+    */
+  </script>
+</body>
+</html>
